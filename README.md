@@ -2,6 +2,30 @@
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.13.
 
+## Sensor Dashboard Configuration
+
+The dashboard reads sensor targets from [sensors.txt](sensors.txt)
+at runtime.
+
+- Add one sensor IP (or full URL) per line.
+- Blank lines and lines starting with `#` are ignored.
+- You can edit this file without recompiling the app.
+
+Each sensor endpoint is queried over HTTP and expected to return JSON like:
+
+```json
+{"h":"climon_shop","t":30.91,"p":1013.47,"rh":44.71,"u":3865779}
+```
+
+- `h`: sensor identifier (the dashboard strips `climon_` for display)
+- `t`: temperature in deg C
+- `p`: pressure in hPa
+- `rh`: humidity in percent
+- `u`: uptime in seconds
+
+While the dashboard is running, temperature and humidity history are stored in
+memory and rendered in a live chart per sensor card.
+
 ## Development server
 
 To start a local development server, run:

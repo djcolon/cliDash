@@ -22,6 +22,11 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "sensors.txt",
+                "input": ".",
+                "output": "/"
               }
             ],
             "styles": [
