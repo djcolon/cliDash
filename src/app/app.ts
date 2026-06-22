@@ -1,4 +1,5 @@
 import {
+  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
@@ -7,8 +8,17 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import {
+  curveMonotoneX,
+  extent,
+  line,
+  scaleLinear,
+  scaleTime,
+  timeFormat,
+} from 'd3';
 
 type SensorStatus = 'loading' | 'online' | 'error';
 
@@ -28,6 +38,27 @@ interface SensorHistoryPoint {
   humidityPercent: number;
 }
 
+interface ChartTick {
+  value: number;
+  position: number;
+  label: string;
+}
+
+interface ChartDatum {
+  x: number;
+  label: string;
+}
+
+interface ChartData {
+  innerWidth: number;
+  innerHeight: number;
+  tempPath: string;
+  humidityPath: string;
+  xTicks: ChartDatum[];
+  tempTicks: ChartTick[];
+  humidityTicks: ChartTick[];
+}
+
 /** UI model for one configured sensor IP address. */
 interface SensorViewModel {
   ip: string;
@@ -45,7 +76,7 @@ interface SensorViewModel {
 
 @Component({
   selector: 'app-root',
-  imports: [],
+  imports: [CommonModule],
   templateUrl: './app.html',
   styleUrl: './app.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,7 +96,11 @@ export class App implements OnInit {
   private pollTimerId: ReturnType<typeof setInterval> | null = null;
   private readonly pollingInProgress = signal(false);
 
-  protected readonly appTitle = 'Sensor Dashboard';
+  readonly chartWidth = 340;
+  readonly chartHeight = 150;
+  readonly chartMargin = { top: 12, right: 32, bottom: 26, left: 52 };
+
+  readonly appTitle = 'Sensor Dashboard';
   protected readonly sensors = signal<SensorViewModel[]>([]);
   protected readonly loadError = signal<string | null>(null);
   protected readonly updatedAtMs = signal<number | null>(null);
@@ -89,7 +124,7 @@ export class App implements OnInit {
   /**
    * Converts sensor uptime in seconds to a compact display string.
    */
-  protected formatUptime(seconds: number | null): string {
+  formatUptime(seconds: number | null): string {
     if (seconds === null) {
       return 'n/a';
     }
@@ -113,37 +148,68 @@ export class App implements OnInit {
     return new Date(timestampMs).toLocaleTimeString();
   }
 
-  /**
-   * Builds an SVG polyline path from sensor history for one metric.
-   */
-  protected buildLinePath(
-    history: SensorHistoryPoint[],
-    metric: 'temperatureC' | 'humidityPercent',
-    width: number,
-    height: number,
-  ): string {
-    if (history.length === 0) {
-      return '';
+  public buildChart(sensorHistory: SensorHistoryPoint[]): ChartData | null {
+    if (sensorHistory.length === 0) {
+      return null;
     }
 
-    const values = history.map((point) => point[metric]);
-    const min = Math.min(...values);
-    const max = Math.max(...values);
-    const range = max - min;
-    const safeRange = range === 0 ? Math.max(Math.abs(max) * 0.2, 1) : range;
+    const { top, right, bottom, left } = this.chartMargin;
+    const innerWidth = this.chartWidth - left - right;
+    const innerHeight = this.chartHeight - top - bottom;
 
-    return history
-      .map((point, index) => {
-        const x =
-          history.length === 1
-            ? width / 2
-            : (index / (history.length - 1)) * width;
-        const normalized = (point[metric] - min) / safeRange;
-        const y = height - normalized * height;
-        const command = index === 0 ? 'M' : 'L';
-        return `${command}${x.toFixed(1)},${y.toFixed(1)}`;
-      })
-      .join(' ');
+    const timeDomain = extent(sensorHistory, (point: SensorHistoryPoint) => new Date(point.timestampMs)) as [Date, Date];
+    const temperatureExtent = extent(sensorHistory, (point: SensorHistoryPoint) => point.temperatureC) as [number, number];
+    const humidityExtent = extent(sensorHistory, (point: SensorHistoryPoint) => point.humidityPercent) as [number, number];
+
+    const xScale = scaleTime()
+      .domain(timeDomain)
+      .range([0, innerWidth]);
+
+    const tempScale = scaleLinear()
+      .domain([temperatureExtent[0] - 2, temperatureExtent[1] + 2])
+      .range([innerHeight, 0])
+      .nice();
+
+    const humidityScale = scaleLinear()
+      .domain([Math.max(0, humidityExtent[0] - 5), Math.min(100, humidityExtent[1] + 5)])
+      .range([innerHeight, 0])
+      .nice();
+
+    const lineGenerator = line<SensorHistoryPoint>()
+      .x((point: SensorHistoryPoint) => xScale(new Date(point.timestampMs)))
+      .curve(curveMonotoneX);
+
+    const tempPath = lineGenerator.y((point: SensorHistoryPoint) => tempScale(point.temperatureC))(sensorHistory) || '';
+    const humidityPath = lineGenerator.y((point: SensorHistoryPoint) => humidityScale(point.humidityPercent))(sensorHistory) || '';
+
+    const xFormat = timeFormat('%H:%M');
+
+    const xTicks = xScale.ticks(4).map((tick: Date) => ({
+      x: xScale(tick),
+      label: xFormat(tick),
+    }));
+
+    const tempTicks = tempScale.ticks(4).map((tick: number) => ({
+      value: tick,
+      position: tempScale(tick),
+      label: `${tick.toFixed(0)}°C`,
+    }));
+
+    const humidityTicks = humidityScale.ticks(4).map((tick: number) => ({
+      value: tick,
+      position: humidityScale(tick),
+      label: `${tick.toFixed(0)}%`,
+    }));
+
+    return {
+      innerWidth,
+      innerHeight,
+      tempPath,
+      humidityPath,
+      xTicks,
+      tempTicks,
+      humidityTicks,
+    };
   }
 
   /**
@@ -156,12 +222,19 @@ export class App implements OnInit {
   }
 
   /**
+   * TrackBy function for *ngFor to improve rendering performance.
+   */
+  trackBySensorIp(index: number, sensor: SensorViewModel): string {
+    return sensor.ip;
+  }
+
+  /**
    * Loads the runtime-editable IP file and starts the recurring poll cycle.
    */
   private async loadSensorIpsAndStartPolling(): Promise<void> {
     try {
       const ipListText = await firstValueFrom(
-        this.http.get('/sensors.txt', {
+        this.http.get('./sensors.txt', {
           responseType: 'text',
           headers: {
             'Cache-Control': 'no-cache',

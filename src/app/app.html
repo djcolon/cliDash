@@ -1,114 +1,129 @@
-<main class="dashboard-shell">
-  <header class="page-header">
-    <h1>{{ appTitle }}</h1>
-    <p class="meta">
-      {{ onlineCount() }} / {{ sensors().length }} sensors online
-      <span aria-hidden="true">|</span>
-      last poll {{ formatTimestamp(updatedAtMs()) }}
-    </p>
-  </header>
-
-  @if (loadError(); as error) {
-    <section class="load-error" aria-live="assertive">
-      <h2>Configuration issue</h2>
-      <p>{{ error }}</p>
-      <p>
-        Add one sensor IP per line in
-        <strong>project-root/sensors.txt</strong>.
-      </p>
-    </section>
-  }
-
-  <section class="sensor-grid" aria-label="Sensor status cards">
-    @for (sensor of sensors(); track sensor.ip) {
-      <article
-        class="sensor-card"
-        [class.sensor-online]="sensor.status === 'online'"
-        [class.sensor-error]="sensor.status === 'error'"
-      >
-        <header class="sensor-card-header">
-          <div>
-            <h2>{{ sensor.displayName }}</h2>
-            <p class="sensor-id">{{ sensor.identifier }}</p>
-          </div>
-          <p class="status-pill">{{ sensor.status }}</p>
-        </header>
-
-        <p class="sensor-ip">http://{{ sensor.ip }}</p>
-
-        <dl class="metric-grid">
-          <div>
-            <dt>Temperature</dt>
-            <dd>
-              {{
-                sensor.temperatureC === null
-                  ? 'n/a'
-                  : `${sensor.temperatureC.toFixed(2)} deg C`
-              }}
-            </dd>
-          </div>
-          <div>
-            <dt>Pressure</dt>
-            <dd>
-              {{
-                sensor.pressureHpa === null
-                  ? 'n/a'
-                  : `${sensor.pressureHpa.toFixed(2)} hPa`
-              }}
-            </dd>
-          </div>
-          <div>
-            <dt>Humidity</dt>
-            <dd>
-              {{
-                sensor.humidityPercent === null
-                  ? 'n/a'
-                  : `${sensor.humidityPercent.toFixed(2)} %`
-              }}
-            </dd>
-          </div>
-          <div>
-            <dt>Uptime</dt>
-            <dd>{{ formatUptime(sensor.uptimeSeconds) }}</dd>
-          </div>
-        </dl>
-
-        @if (sensor.errorMessage) {
-          <p class="sensor-error-text" aria-live="polite">
-            {{ sensor.errorMessage }}
-          </p>
-        }
-
-        <div class="chart-wrap">
-          <p class="chart-title">Live trend (temperature and humidity)</p>
-          <svg
-            class="history-chart"
-            viewBox="0 0 320 150"
-            role="img"
-            [attr.aria-label]="
-              'History chart for sensor ' + sensor.displayName
-            "
-          >
-            <line x1="0" y1="149" x2="320" y2="149"></line>
-            <path
-              class="temp-line"
-              [attr.d]="
-                buildLinePath(sensor.history, 'temperatureC', 320, 145)
-              "
-            ></path>
-            <path
-              class="humidity-line"
-              [attr.d]="
-                buildLinePath(sensor.history, 'humidityPercent', 320, 145)
-              "
-            ></path>
-          </svg>
-          <p class="chart-legend">
-            <span class="legend-temp">temperature</span>
-            <span class="legend-humidity">humidity</span>
+<main class="bg-light min-vh-100">
+  <div class="container-fluid py-4">
+    <!-- Header -->
+    <header class="mb-4">
+      <div class="row align-items-center">
+        <div class="col">
+          <h1 class="mb-0">{{ appTitle }}</h1>
+          <p class="text-muted small mb-0 mt-2">
+            {{ onlineCount() }} / {{ sensors().length }} sensors online
+            <span class="mx-2">|</span>
+            last poll {{ formatTimestamp(updatedAtMs()) }}
           </p>
         </div>
-      </article>
-    }
-  </section>
+      </div>
+    </header>
+
+    <!-- Error Alert -->
+    <div *ngIf="loadError() as error" class="alert alert-danger alert-dismissible fade show" role="alert"
+      aria-live="assertive">
+      <strong>Configuration issue:</strong> {{ error }}
+      <p class="mb-0 mt-2 small">Add one sensor IP per line in <strong>project-root/sensors.txt</strong>.</p>
+    </div>
+
+    <!-- Sensor Cards Grid -->
+    <div class="row g-4">
+      <div class="col-12 col-sm-6 col-lg-4" *ngFor="let sensor of sensors(); trackBy: trackBySensorIp">
+        <div class="card h-100 shadow-sm" [class.border-success]="sensor.status === 'online'"
+          [class.border-danger]="sensor.status === 'error'">
+          <!-- Card Header with Status Badge -->
+          <div class="card-header d-flex justify-content-between align-items-start bg-white">
+            <div>
+              <h5 class="card-title mb-1">{{ sensor.displayName }}</h5>
+              <p class="card-text text-muted small mb-0">{{ sensor.identifier }}</p>
+            </div>
+            <span class="badge" [ngClass]="sensor.status === 'online' ? 'bg-success' : 'bg-danger'">
+              {{ sensor.status }}
+            </span>
+          </div>
+
+          <!-- Card Body with Metrics -->
+          <div class="card-body">
+            <p class="small text-muted mb-3">http://{{ sensor.ip }}</p>
+
+            <div class="row g-3 mb-3">
+              <div class="col-6">
+                <small class="d-block text-muted">Temperature</small>
+                <strong class="text-danger">{{ sensor.temperatureC === null ? 'n/a' : (sensor.temperatureC | number:
+                  '1.2-2') + ' °C' }}</strong>
+              </div>
+              <div class="col-6">
+                <small class="d-block text-muted">Pressure</small>
+                <strong>{{ sensor.pressureHpa === null ? 'n/a' : (sensor.pressureHpa | number: '1.2-2') + ' hPa'
+                  }}</strong>
+              </div>
+              <div class="col-6">
+                <small class="d-block text-muted">Humidity</small>
+                <strong class="text-info">{{ sensor.humidityPercent === null ? 'n/a' : (sensor.humidityPercent | number:
+                  '1.2-2') + ' %' }}</strong>
+              </div>
+              <div class="col-6">
+                <small class="d-block text-muted">Uptime</small>
+                <strong>{{ formatUptime(sensor.uptimeSeconds) }}</strong>
+              </div>
+            </div>
+
+            <!-- Error Message -->
+            <div *ngIf="sensor.errorMessage" class="alert alert-warning py-2 px-3 mb-0 small" role="alert"
+              aria-live="polite">
+              {{ sensor.errorMessage }}
+            </div>
+          </div>
+
+          <!-- Chart Section -->
+          <div class="card-body border-top">
+            <p class="small text-muted mb-2">Live trend (temperature and humidity)</p>
+            <svg class="history-chart w-100" viewBox="0 0 340 150" role="img"
+              [attr.aria-label]="'History chart for sensor ' + sensor.displayName">
+              <ng-container *ngIf="buildChart(sensor.history) as chart; else chartEmpty">
+                <g transform="translate(52 12)">
+                  <g class="grid-lines">
+                    <line *ngFor="let tick of chart.tempTicks" x1="0" [attr.y1]="tick.position"
+                      [attr.x2]="chart.innerWidth" [attr.y2]="tick.position"></line>
+                  </g>
+
+                  <path class="temp-line" [attr.d]="chart.tempPath"></path>
+                  <path class="humidity-line" [attr.d]="chart.humidityPath"></path>
+
+                  <g class="axis y-axis-left">
+                    <g *ngFor="let tick of chart.tempTicks" [attr.transform]="'translate(0, ' + tick.position + ')'">
+                      <line x2="-6"></line>
+                      <text x="-8" y="4">{{ tick.label }}</text>
+                    </g>
+                    <text x="-8" y="-8" class="axis-label">Temp</text>
+                  </g>
+
+                  <g class="axis y-axis-right" [attr.transform]="'translate(' + chart.innerWidth + ' 0)'">
+                    <g *ngFor="let tick of chart.humidityTicks"
+                      [attr.transform]="'translate(0, ' + tick.position + ')'">
+                      <line x2="6"></line>
+                      <text x="10" y="4">{{ tick.label }}</text>
+                    </g>
+                    <text x="10" y="-8" class="axis-label">Humidity</text>
+                  </g>
+
+                  <g class="axis x-axis" [attr.transform]="'translate(0, ' + chart.innerHeight + ')'">
+                    <line x1="0" y1="0" [attr.x2]="chart.innerWidth" y2="0"></line>
+                    <g *ngFor="let tick of chart.xTicks" [attr.transform]="'translate(' + tick.x + ' 0)'">
+                      <line y2="6"></line>
+                      <text y="18" text-anchor="middle">{{ tick.label }}</text>
+                    </g>
+                  </g>
+                </g>
+              </ng-container>
+              <ng-template #chartEmpty>
+                <text x="160" y="80" text-anchor="middle" class="chart-empty">
+                  Waiting for data
+                </text>
+              </ng-template>
+            </svg>
+            <div class="small text-muted mt-2">
+              <span class="me-3"><strong style="color: #e85d39">■</strong> Temperature</span>
+              <span><strong style="color: #1f7ac7">■</strong> Humidity</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </main>
