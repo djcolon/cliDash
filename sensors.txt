@@ -1,5 +1,14 @@
 # One sensor IP or full URL per line.
 # Entries are loaded at runtime, so you can update this file
 # without recompiling the application.
-192.168.1.201
-192.168.1.202
+
+# --- Development mock sensors (served by mock-sensors.js) ---
+# These run automatically when you use `pnpm start`.
+# Replace with real device IPs for production.
+localhost:3001
+localhost:3002
+localhost:3003
+
+# --- Production sensors (uncomment and remove dev entries above) ---
+# 192.168.1.201
+# 192.168.1.202
