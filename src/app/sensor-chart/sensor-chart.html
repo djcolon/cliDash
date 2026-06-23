@@ -1,0 +1,20 @@
+<!--
+  Intentionally minimal: D3 renders all chart content into the SVG
+  imperatively.  The `#chart` template reference variable is used by
+  `viewChild` in the component class.  The `role` and `aria-label`
+  attributes are set programmatically on each redraw so they always
+  reflect the current sensor name.
+-->
+<svg #chart class="sc-svg" aria-hidden="true"></svg>
+
+<!-- Colour legend for the two series -->
+<div class="sc-legend small text-muted mt-2" aria-hidden="true">
+  <span class="me-3">
+    <span class="sc-legend-dot sc-legend-temp" aria-hidden="true">■</span>
+    Temperature
+  </span>
+  <span>
+    <span class="sc-legend-dot sc-legend-humidity" aria-hidden="true">■</span>
+    Humidity
+  </span>
+</div>

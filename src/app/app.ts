@@ -1,5 +1,4 @@
 import {
-  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
@@ -11,72 +10,15 @@ import {
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import { SensorChart } from './sensor-chart/sensor-chart';
 import {
-  curveMonotoneX,
-  extent,
-  line,
-  scaleLinear,
-  scaleTime,
-  timeFormat,
-} from 'd3';
-
-type SensorStatus = 'loading' | 'online' | 'error';
-
-/** Raw sensor payload returned by each device endpoint. */
-interface SensorPayload {
-  h: string;
-  t: number;
-  p: number;
-  rh: number;
-  u: number;
-}
-
-/** One sampled data point kept in memory for chart rendering. */
-interface SensorHistoryPoint {
-  timestampMs: number;
-  temperatureC: number;
-  humidityPercent: number;
-}
-
-interface ChartTick {
-  value: number;
-  position: number;
-  label: string;
-}
-
-interface ChartDatum {
-  x: number;
-  label: string;
-}
-
-interface ChartData {
-  innerWidth: number;
-  innerHeight: number;
-  tempPath: string;
-  humidityPath: string;
-  xTicks: ChartDatum[];
-  tempTicks: ChartTick[];
-  humidityTicks: ChartTick[];
-}
-
-/** UI model for one configured sensor IP address. */
-interface SensorViewModel {
-  ip: string;
-  identifier: string;
-  displayName: string;
-  status: SensorStatus;
-  temperatureC: number | null;
-  pressureHpa: number | null;
-  humidityPercent: number | null;
-  uptimeSeconds: number | null;
-  lastUpdatedMs: number | null;
-  errorMessage: string | null;
-  history: SensorHistoryPoint[];
-}
+  SensorPayload,
+  SensorViewModel,
+} from './sensor.types';
 
 @Component({
   selector: 'app-root',
-  imports: [CommonModule],
+  imports: [CommonModule, SensorChart],
   templateUrl: './app.html',
   styleUrl: './app.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -95,10 +37,6 @@ export class App implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private pollTimerId: ReturnType<typeof setInterval> | null = null;
   private readonly pollingInProgress = signal(false);
-
-  readonly chartWidth = 340;
-  readonly chartHeight = 150;
-  readonly chartMargin = { top: 12, right: 32, bottom: 26, left: 52 };
 
   readonly appTitle = 'Sensor Dashboard';
   protected readonly sensors = signal<SensorViewModel[]>([]);
@@ -146,70 +84,6 @@ export class App implements OnInit {
     }
 
     return new Date(timestampMs).toLocaleTimeString();
-  }
-
-  public buildChart(sensorHistory: SensorHistoryPoint[]): ChartData | null {
-    if (sensorHistory.length === 0) {
-      return null;
-    }
-
-    const { top, right, bottom, left } = this.chartMargin;
-    const innerWidth = this.chartWidth - left - right;
-    const innerHeight = this.chartHeight - top - bottom;
-
-    const timeDomain = extent(sensorHistory, (point: SensorHistoryPoint) => new Date(point.timestampMs)) as [Date, Date];
-    const temperatureExtent = extent(sensorHistory, (point: SensorHistoryPoint) => point.temperatureC) as [number, number];
-    const humidityExtent = extent(sensorHistory, (point: SensorHistoryPoint) => point.humidityPercent) as [number, number];
-
-    const xScale = scaleTime()
-      .domain(timeDomain)
-      .range([0, innerWidth]);
-
-    const tempScale = scaleLinear()
-      .domain([temperatureExtent[0] - 2, temperatureExtent[1] + 2])
-      .range([innerHeight, 0])
-      .nice();
-
-    const humidityScale = scaleLinear()
-      .domain([Math.max(0, humidityExtent[0] - 5), Math.min(100, humidityExtent[1] + 5)])
-      .range([innerHeight, 0])
-      .nice();
-
-    const lineGenerator = line<SensorHistoryPoint>()
-      .x((point: SensorHistoryPoint) => xScale(new Date(point.timestampMs)))
-      .curve(curveMonotoneX);
-
-    const tempPath = lineGenerator.y((point: SensorHistoryPoint) => tempScale(point.temperatureC))(sensorHistory) || '';
-    const humidityPath = lineGenerator.y((point: SensorHistoryPoint) => humidityScale(point.humidityPercent))(sensorHistory) || '';
-
-    const xFormat = timeFormat('%H:%M');
-
-    const xTicks = xScale.ticks(4).map((tick: Date) => ({
-      x: xScale(tick),
-      label: xFormat(tick),
-    }));
-
-    const tempTicks = tempScale.ticks(4).map((tick: number) => ({
-      value: tick,
-      position: tempScale(tick),
-      label: `${tick.toFixed(0)}°C`,
-    }));
-
-    const humidityTicks = humidityScale.ticks(4).map((tick: number) => ({
-      value: tick,
-      position: humidityScale(tick),
-      label: `${tick.toFixed(0)}%`,
-    }));
-
-    return {
-      innerWidth,
-      innerHeight,
-      tempPath,
-      humidityPath,
-      xTicks,
-      tempTicks,
-      humidityTicks,
-    };
   }
 
   /**

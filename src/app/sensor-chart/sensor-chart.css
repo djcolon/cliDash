@@ -1,0 +1,124 @@
+/*
+ * Styles for the SensorChart component.
+ *
+ * ViewEncapsulation.None is used because D3 appends SVG children
+ * at runtime outside Angular's template system — encapsulation
+ * attributes would never be added to those nodes.  All rules are
+ * therefore scoped to `.sensor-chart-host` to prevent global bleed.
+ */
+
+/* ------------------------------------------------------------------ */
+/* Host layout                                                          */
+/* ------------------------------------------------------------------ */
+
+.sensor-chart-host {
+  display: block;
+  width: 100%;
+}
+
+/* ------------------------------------------------------------------ */
+/* SVG canvas                                                           */
+/* ------------------------------------------------------------------ */
+
+.sensor-chart-host .sc-svg {
+  display: block;
+  /* overflow: visible lets axis labels render outside the SVG bounds  */
+  /* without clipping on small screens.                                 */
+  overflow: visible;
+}
+
+/* ------------------------------------------------------------------ */
+/* Grid lines                                                           */
+/* ------------------------------------------------------------------ */
+
+.sensor-chart-host .sc-grid line {
+  stroke: rgba(0, 0, 0, 0.07);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+/* ------------------------------------------------------------------ */
+/* Data lines                                                           */
+/* ------------------------------------------------------------------ */
+
+.sensor-chart-host .sc-temp-line,
+.sensor-chart-host .sc-humidity-line {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sensor-chart-host .sc-temp-line {
+  stroke: #e85d39;
+}
+
+.sensor-chart-host .sc-humidity-line {
+  stroke: #1f7ac7;
+}
+
+/* ------------------------------------------------------------------ */
+/* Axes                                                                 */
+/* ------------------------------------------------------------------ */
+
+.sensor-chart-host .sc-axis line {
+  stroke: #adb5bd;
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+.sensor-chart-host .sc-axis text {
+  fill: #6c757d;
+  font-size: 0.65rem;
+  font-family: inherit;
+}
+
+/* On very narrow screens (portrait phone) bump the font down slightly */
+@media (max-width: 380px) {
+  .sensor-chart-host .sc-axis text {
+    font-size: 0.58rem;
+  }
+}
+
+.sensor-chart-host .sc-axis-label {
+  fill: #495057;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* ------------------------------------------------------------------ */
+/* Empty-state label                                                    */
+/* ------------------------------------------------------------------ */
+
+.sensor-chart-host .sc-empty-label {
+  fill: #adb5bd;
+  font-size: 0.82rem;
+  font-family: inherit;
+}
+
+/* ------------------------------------------------------------------ */
+/* Colour legend                                                        */
+/* ------------------------------------------------------------------ */
+
+.sensor-chart-host .sc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0;
+  line-height: 1.4;
+}
+
+.sensor-chart-host .sc-legend-dot {
+  font-size: 0.9rem;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.sensor-chart-host .sc-legend-temp {
+  color: #e85d39;
+}
+
+.sensor-chart-host .sc-legend-humidity {
+  color: #1f7ac7;
+}

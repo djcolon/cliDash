@@ -73,54 +73,10 @@
           <!-- Chart Section -->
           <div class="card-body border-top">
             <p class="small text-muted mb-2">Live trend (temperature and humidity)</p>
-            <svg class="history-chart w-100" viewBox="0 0 340 150" role="img"
-              [attr.aria-label]="'History chart for sensor ' + sensor.displayName">
-              <ng-container *ngIf="buildChart(sensor.history) as chart; else chartEmpty">
-                <g transform="translate(52 12)">
-                  <g class="grid-lines">
-                    <line *ngFor="let tick of chart.tempTicks" x1="0" [attr.y1]="tick.position"
-                      [attr.x2]="chart.innerWidth" [attr.y2]="tick.position"></line>
-                  </g>
-
-                  <path class="temp-line" [attr.d]="chart.tempPath"></path>
-                  <path class="humidity-line" [attr.d]="chart.humidityPath"></path>
-
-                  <g class="axis y-axis-left">
-                    <g *ngFor="let tick of chart.tempTicks" [attr.transform]="'translate(0, ' + tick.position + ')'">
-                      <line x2="-6"></line>
-                      <text x="-8" y="4">{{ tick.label }}</text>
-                    </g>
-                    <text x="-8" y="-8" class="axis-label">Temp</text>
-                  </g>
-
-                  <g class="axis y-axis-right" [attr.transform]="'translate(' + chart.innerWidth + ' 0)'">
-                    <g *ngFor="let tick of chart.humidityTicks"
-                      [attr.transform]="'translate(0, ' + tick.position + ')'">
-                      <line x2="6"></line>
-                      <text x="10" y="4">{{ tick.label }}</text>
-                    </g>
-                    <text x="10" y="-8" class="axis-label">Humidity</text>
-                  </g>
-
-                  <g class="axis x-axis" [attr.transform]="'translate(0, ' + chart.innerHeight + ')'">
-                    <line x1="0" y1="0" [attr.x2]="chart.innerWidth" y2="0"></line>
-                    <g *ngFor="let tick of chart.xTicks" [attr.transform]="'translate(' + tick.x + ' 0)'">
-                      <line y2="6"></line>
-                      <text y="18" text-anchor="middle">{{ tick.label }}</text>
-                    </g>
-                  </g>
-                </g>
-              </ng-container>
-              <ng-template #chartEmpty>
-                <text x="160" y="80" text-anchor="middle" class="chart-empty">
-                  Waiting for data
-                </text>
-              </ng-template>
-            </svg>
-            <div class="small text-muted mt-2">
-              <span class="me-3"><strong style="color: #e85d39">■</strong> Temperature</span>
-              <span><strong style="color: #1f7ac7">■</strong> Humidity</span>
-            </div>
+            <app-sensor-chart
+              [history]="sensor.history"
+              [sensorName]="sensor.displayName"
+            />
           </div>
         </div>
       </div>
